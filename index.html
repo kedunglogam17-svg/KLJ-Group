@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>KLJ Group - Kasir & Inventaris</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --accent: #f59e0b;
+      --accent-dark: #d97706;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 80px; }
+    header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
+    header h1 { font-size: 1.15rem; font-weight: 700; color: var(--accent); letter-spacing: 0.5px; }
+    header small { color: var(--muted); font-size: 0.75rem; display: block; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+    .tab-btn { background: var(--surface); color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px; font-weight: 600; cursor: pointer; white-space: nowrap; font-size: 0.88rem; }
+    .tab-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .card h2 { font-size: 1rem; margin-bottom: 12px; color: var(--accent); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    @media (max-width: 700px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    input, select { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 0.9rem; margin-bottom: 10px; }
+    button.btn { background: var(--accent); color: #0f172a; border: none; padding: 10px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    button.btn:hover { background: var(--accent-dark); }
+    button.btn-sec { background: var(--surface-2); color: var(--text); }
+    button.btn-danger { background: var(--danger); color: white; padding: 5px 10px; font-size: 0.78rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; }
+    .badge-ok { background: rgba(34,197,94,0.18); color: var(--success); }
+    .badge-low { background: rgba(239,68,68,0.2); color: var(--danger); }
+    .stat { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .stat .val { font-size: 1.25rem; font-weight: 700; color: var(--accent); margin-top: 4px; }
+    .table-wrap { overflow-x: auto; }
+    .total-bar { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #0f172a; border-radius: 10px; margin: 12px 0; border: 1px solid var(--border); }
+    .total-bar strong { font-size: 1.2rem; color: var(--accent); }
+    .row-actions { display: flex; gap: 6px; }
+    .muted { color: var(--muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>KLJ GROUP</h1>
+      <small>Kedung Logam Jaya • Kasir & Inventaris PWA</small>
+    </div>
+    <button class="btn btn-sec" id="installBtn" style="display:none; padding:6px 12px; font-size:0.8rem;">Install App</button>
+  </header>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="kasir">Kasir</button>
+      <button class="tab-btn" data-tab="stok">Stok Barang</button>
+      <button class="tab-btn" data-tab="supplier">Supplier</button>
+      <button class="tab-btn" data-tab="pelanggan">Pelanggan</button>
+      <button class="tab-btn" data-tab="riwayat">Riwayat</button>
+    </div>
+
+    <!-- KASIR -->
+    <section id="tab-kasir" class="panel active">
+      <div class="card">
+        <h2>Transaksi Kasir</h2>
+        <div class="grid-3">
+          <div>
+            <label>Pelanggan</label>
+            <select id="posCustomer"></select>
+          </div>
+          <div>
+            <label>Pembayaran</label>
+            <select id="posPayment">
+              <option value="Tunai">Tunai</option>
+              <option value="Transfer">Transfer</option>
+              <option value="Tempo">Tempo</option>
+            </select>
+          </div>
+          <div>
+            <label>Nama Kasir</label>
+            <input type="text" id="posCashier" value="Admin KLJ" />
+          </div>
+        </div>
+        <div class="grid-3" style="align-items:end;">
+          <div>
+            <label>Pilih Barang</label>
+            <select id="posProduct"></select>
+          </div>
+          <div>
+            <label>Qty</label>
+            <input type="number" id="posQty" min="1" value="1" />
+          </div>
+          <div style="margin-bottom:10px;">
+            <button class="btn" style="width:100%;" onclick="addToCart()">+ Tambah Item</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Barang</th><th>Harga</th><th>Qty</th><th>Subtotal</th><th></th></tr>
+            </thead>
+            <tbody id="cartBody"></tbody>
+          </table>
+        </div>
+        <div class="total-bar">
+          <span>Total Belanja</span>
+          <strong id="cartTotal">Rp 0</strong>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn" onclick="checkout()">Simpan Transaksi</button>
+          <button class="btn btn-sec" onclick="clearCart()">Kosongkan</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STOK BARANG -->
+    <section id="tab-stok" class="panel">
+      <div class="card">
+        <h2>Tambah / Perbarui Barang</h2>
+        <div class="grid-3">
+          <div><label>Nama Barang</label><input id="itemName" placeholder="Besi Beton SNI 10mm" /></div>
+          <div><label>Satuan</label><input id="itemUnit" value="btg" /></div>
+          <div><label>Stok Awal</label><input id="itemStock" type="number" value="0" /></div>
+          <div><label>Stok Minimum</label><input id="itemMin" type="number" value="10" /></div>
+          <div><label>Harga Beli (Rp)</label><input id="itemCost" type="number" value="0" /></div>
+          <div><label>Harga Jual (Rp)</label><input id="itemPrice" type="number" value="0" /></div>
+        </div>
+        <button class="btn" onclick="saveItem()">Simpan Barang</button>
+      </div>
+      <div class="card">
+        <h2>Daftar Stok Barang</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nama</th><th>Stok</th><th>Min</th><th>Harga Beli</th><th>Harga Jual</th><th>Status</th><th></th></tr></thead>
+            <tbody id="stockBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUPPLIER -->
+    <section id="tab-supplier" class="panel">
+      <div class="card">
+        <h2>Tambah Supplier</h2>
+        <div class="grid-3">
+          <div><label>Nama Supplier</label><input id="supName" placeholder="PT Baja Nusantara" /></div>
+          <div><label>No. HP / WA</label><input id="supPhone" placeholder="08xxxxxxxxxx" /></div>
+          <div><label>Alamat / Kota</label><input id="supAddr" placeholder="Surabaya" /></div>
+        </div>
+        <button class="btn" onclick="saveSupplier()">Simpan Supplier</button>
+      </div>
+      <div class="card">
+        <h2>Data Supplier</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nama</th><th>Kontak</th><th>Alamat</th><th></th></tr></thead>
+            <tbody id="supBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PELANGGAN -->
+    <section id="tab-pelanggan" class="panel">
+      <div class="card">
+        <h2>Tambah Pelanggan</h2>
+        <div class="grid-3">
+          <div><label>Nama Pelanggan</label><input id="custName" placeholder="CV Bangun Karya" /></div>
+          <div><label>No. HP / WA</label><input id="custPhone" placeholder="08xxxxxxxxxx" /></div>
+          <div><label>Alamat</label><input id="custAddr" placeholder="Jombang" /></div>
+        </div>
+        <button class="btn" onclick="saveCustomer()">Simpan Pelanggan</button>
+      </div>
+      <div class="card">
+        <h2>Data Pelanggan</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nama</th><th>Kontak</th><th>Alamat</th><th></th></tr></thead>
+            <tbody id="custBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIWAYAT -->
+    <section id="tab-riwayat" class="panel">
+      <div class="grid-3" style="margin-bottom:16px;">
+        <div class="stat"><div class="muted">Total Transaksi</div><div class="val" id="statCount">0</div></div>
+        <div class="stat"><div class="muted">Total Omzet</div><div class="val" id="statRevenue">Rp 0</div></div>
+        <div class="stat"><div class="muted">Stok Menipis</div><div class="val" id="statLow">0</div></div>
+      </div>
+      <div class="card">
+        <h2>Riwayat Transaksi</h2>
+        <div style="margin-bottom:10px; display:flex; gap:8px;">
+          <button class="btn btn-sec" onclick="exportBackup()">Export JSON</button>
+          <button class="btn btn-danger" onclick="resetAll()">Reset Data</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Waktu</th><th>Pelanggan</th><th>Kasir</th><th>Metode</th><th>Total</th></tr></thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const DB_KEY = 'klj_group_pwa_db_v1';
+    const defaultData = {
+      items: [
+        { id: 1, name: 'Besi Beton SNI 10mm', unit: 'btg', stock: 50, min: 10, cost: 68000, price: 78000 },
+        { id: 2, name: 'Besi Beton SNI 12mm', unit: 'btg', stock: 30, min: 10, cost: 98000, price: 112000 },
+        { id: 3, name: 'Wiremesh M8', unit: 'lbr', stock: 12, min: 5, cost: 480000, price: 540000 },
+        { id: 4, name: 'Kawat Bendrat', unit: 'kg', stock: 40, min: 10, cost: 18000, price: 23000 },
+        { id: 5, name: 'Begel 8x12', unit: 'pcs', stock: 200, min: 50, cost: 2500, price: 3500 }
+      ],
+      suppliers: [{ id: 1, name: 'Supplier Utama Baja', phone: '-', addr: 'Jawa Timur' }],
+      customers: [{ id: 1, name: 'Umum / Cash', phone: '-', addr: '-' }],
+      transactions: []
+    };
+    let db = JSON.parse(localStorage.getItem(DB_KEY)) || defaultData;
+    let cart = [];
+
+    const rp = (n) => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+    const saveDB = () => { localStorage.setItem(DB_KEY, JSON.stringify(db)); renderAll(); };
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    function addToCart() {
+      const id = Number(document.getElementById('posProduct').value);
+      const qty = Number(document.getElementById('posQty').value);
+      if (!id || qty < 1) return;
+      const item = db.items.find(x => x.id === id);
+      if (!item) return;
+      const existing = cart.find(c => c.id === id);
+      if (existing) existing.qty += qty;
+      else cart.push({ id: item.id, name: item.name, price: item.price, qty });
+      renderCart();
+    }
+
+    function removeCart(idx) { cart.splice(idx, 1); renderCart(); }
+    function clearCart() { cart = []; renderCart(); }
+
+    function renderCart() {
+      const body = document.getElementById('cartBody');
+      let total = 0;
+      body.innerHTML = cart.map((c, i) => {
+        const sub = c.price * c.qty;
+        total += sub;
+        return `<tr><td>${c.name}</td><td>${rp(c.price)}</td><td>${c.qty}</td><td>${rp(sub)}</td><td><button class="btn btn-danger" onclick="removeCart(${i})">x</button></td></tr>`;
+      }).join('') || '<tr><td colspan="5" class="muted">Belum ada item di keranjang.</td></tr>';
+      document.getElementById('cartTotal').textContent = rp(total);
+    }
+
+    function checkout() {
+      if (!cart.length) return alert('Keranjang masih kosong.');
+      const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
+      cart.forEach(c => {
+        const item = db.items.find(x => x.id === c.id);
+        if (item) item.stock = Math.max(0, item.stock - c.qty);
+      });
+      db.transactions.unshift({
+        id: Date.now(),
+        time: new Date().toLocaleString('id-ID'),
+        customer: document.getElementById('posCustomer').value || 'Umum / Cash',
+        cashier: document.getElementById('posCashier').value || 'Admin KLJ',
+        payment: document.getElementById('posPayment').value,
+        total,
+        items: cart
+      });
+      cart = [];
+      saveDB();
+      renderCart();
+      alert('Transaksi berhasil disimpan.');
+    }
+
+    function saveItem() {
+      const name = document.getElementById('itemName').value.trim();
+      if (!name) return alert('Nama barang wajib diisi.');
+      db.items.push({
+        id: Date.now(),
+        name,
+        unit: document.getElementById('itemUnit').value.trim() || 'pcs',
+        stock: Number(document.getElementById('itemStock').value) || 0,
+        min: Number(document.getElementById('itemMin').value) || 0,
+        cost: Number(document.getElementById('itemCost').value) || 0,
+        price: Number(document.getElementById('itemPrice').value) || 0
+      });
+      document.getElementById('itemName').value = '';
+      saveDB();
+    }
+
+    function delItem(id) { db.items = db.items.filter(x => x.id !== id); saveDB(); }
+    function saveSupplier() {
+      const name = document.getElementById('supName').value.trim();
+      if (!name) return;
+      db.suppliers.push({ id: Date.now(), name, phone: document.getElementById('supPhone').value || '-', addr: document.getElementById('supAddr').value || '-' });
+      document.getElementById('supName').value = '';
+      saveDB();
+    }
+    function delSup(id) { db.suppliers = db.suppliers.filter(x => x.id !== id); saveDB(); }
+    function saveCustomer() {
+      const name = document.getElementById('custName').value.trim();
+      if (!name) return;
+      db.customers.push({ id: Date.now(), name, phone: document.getElementById('custPhone').value || '-', addr: document.getElementById('custAddr').value || '-' });
+      document.getElementById('custName').value = '';
+      saveDB();
+    }
+    function delCust(id) { db.customers = db.customers.filter(x => x.id !== id); saveDB(); }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'klj_group_backup.json';
+      a.click();
+    }
+    function resetAll() {
+      if (confirm('Yakin reset semua data ke default?')) {
+        db = JSON.parse(JSON.stringify(defaultData));
+        saveDB();
+      }
+    }
+
+    function renderAll() {
+      document.getElementById('posProduct').innerHTML = db.items.map(i => `<option value="${i.id}">${i.name} (Stok: ${i.stock} ${i.unit}) - ${rp(i.price)}</option>`).join('');
+      document.getElementById('posCustomer').innerHTML = db.customers.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+      document.getElementById('stockBody').innerHTML = db.items.map(i => {
+        const low = i.stock <= i.min;
+        return `<tr><td>${i.name}</td><td>${i.stock} ${i.unit}</td><td>${i.min}</td><td>${rp(i.cost)}</td><td>${rp(i.price)}</td><td><span class="badge ${low ? 'badge-low' : 'badge-ok'}">${low ? 'Menipis' : 'Aman'}</span></td><td><button class="btn btn-danger" onclick="delItem(${i.id})">Hapus</button></td></tr>`;
+      }).join('');
+      document.getElementById('supBody').innerHTML = db.suppliers.map(s => `<tr><td>${s.name}</td><td>${s.phone}</td><td>${s.addr}</td><td><button class="btn btn-danger" onclick="delSup(${s.id})">Hapus</button></td></tr>`).join('');
+      document.getElementById('custBody').innerHTML = db.customers.map(c => `<tr><td>${c.name}</td><td>${c.phone}</td><td>${c.addr}</td><td><button class="btn btn-danger" onclick="delCust(${c.id})">Hapus</button></td></tr>`).join('');
+      document.getElementById('historyBody').innerHTML = db.transactions.map(t => `<tr><td>${t.time}</td><td>${t.customer}</td><td>${t.cashier}</td><td>${t.payment}</td><td>${rp(t.total)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Belum ada transaksi.</td></tr>';
+      document.getElementById('statCount').textContent = db.transactions.length;
+      document.getElementById('statRevenue').textContent = rp(db.transactions.reduce((s, t) => s + t.total, 0));
+      document.getElementById('statLow').textContent = db.items.filter(i => i.stock <= i.min).length;
+    }
+
+    renderAll();
+    renderCart();
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('installBtn').style.display = 'inline-block';
+    });
+    document.getElementById('installBtn').addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById('installBtn').style.display = 'none';
+    });
+  </script>
+</body>
+</html>
